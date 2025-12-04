@@ -1,0 +1,147 @@
+import random
+# Adjustable Parameters
+
+three_pct = 0.35        # Your 3-point percentage
+two_pct = 0.55          # Your 2-point percentage
+ft_pct = 0.65           # Opponent free throw %
+off_reb_pct = 0.20      # Offensive rebound chance
+ot_win = 0.50           # Chance of winning in overtime
+
+time_left = 30
+shot_time = 6
+rebound_time = 2
+foul_time = 4
+
+trials = 1000000           # Number of simulations
+
+# Strategy 1: Shoot a 3-pointer
+
+def strategy_three():
+    time = time_left
+    points = 0
+    win = False
+
+    # First shot
+    time -= shot_time
+    made_first = random.random() < three_pct
+
+    if made_first:
+        points += 3
+        # overtime
+        if random.random() < ot_win:
+            win = True
+        return win, points
+
+    # Missed → rebound chance
+    got_rebound = random.random() < off_reb_pct
+
+    if got_rebound:
+        time -= rebound_time
+        if time > 0:
+            made_second = random.random() < three_pct
+            if made_second:
+                points += 3
+                if random.random() < ot_win:
+                    win = True
+
+    return win, points
+
+# Strategy 2: Take a 2, then foul
+
+def strategy_two_and_foul():
+    time = time_left
+    points = 0
+    win = False
+
+    # First 2 attempt
+    time -= shot_time
+    made_first = random.random() < two_pct
+
+    if made_first:
+        points += 2
+    else:
+        # rebound option
+        got_rebound = random.random() < off_reb_pct
+        if got_rebound:
+            time -= rebound_time
+            if time > 0:
+                made_second = random.random() < two_pct
+                if made_second:
+                    points += 2
+                else:
+                    return win, points
+            else:
+                return win, points
+        else:
+            return win, points
+
+    #Foul and down by 1
+    time -= foul_time
+
+    # Opponent FTs
+    ft1 = random.random() < ft_pct
+    ft2 = random.random() < ft_pct
+    opp_points = ft1 + ft2
+
+    # CASE 1: Opponent makes 2 (down 3)
+    if opp_points == 2:
+        need3 = random.random() < three_pct
+        if need3:
+            points += 3
+            if random.random() < ot_win:
+                win = True
+        return win, points
+
+    # CASE 2: Opponent makes 1 (down 2)
+    if opp_points == 1:
+        need2 = random.random() < two_pct
+        if need2:
+            points += 2
+            if random.random() < ot_win:
+                win = True
+        return win, points
+
+    # CASE 3: Opponent makes 0 (down 1)
+    need2 = random.random() < two_pct
+    if need2:
+        points += 2
+        win = True
+
+    return win, points
+
+
+
+# Run Simulation
+three_wins = 0
+two_foul_wins = 0
+three_pts = 0
+two_pts = 0
+
+for i in range(trials):
+    w1, p1 = strategy_three()
+    w2, p2 = strategy_two_and_foul()
+
+    if w1:
+        three_wins += 1
+    if w2:
+        two_foul_wins += 1
+
+    three_pts += p1
+    two_pts += p2
+
+
+
+# Results
+print("----- End of Game Strategy Simulation -----")
+print("Trials:", trials)
+print()
+
+print("Shoot a 3:")
+print("  Win %:", round(three_wins / trials * 100, 2))
+print("  Avg Points:", round(three_pts / trials, 2))
+print()
+
+print("Take 2 and Foul:")
+print("  Win %:", round(two_foul_wins / trials * 100, 2))
+print("  Avg Points:", round(two_pts / trials, 2))
+print("-------------------------------------------")
